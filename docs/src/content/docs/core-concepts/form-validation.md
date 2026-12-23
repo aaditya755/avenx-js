@@ -108,20 +108,42 @@ Provide custom messages per rule using a JSON string in `data-ax-validate-messag
 
 ## Built-in Validation Rules Reference
 
-Avenx-JS includes 10 built-in validation rules:
+Avenx-JS includes 17 built-in validation rules:
 
 | Rule Name | Argument | Supported Types | Evaluation & Behavior | Default Error Message |
 | :--- | :--- | :--- | :--- | :--- |
 | `required` | None | `boolean`, `Array`, `string` | Fails if boolean is `false`, array length is `0`, or trimmed string is empty. | `Field is required` |
 | `email` | None | `string` | Validates against regular expression `/^[^\s@]+@[^\s@]+\.[^\s@]+$/`. Empty strings pass unless `required` is present. | `Invalid email address` |
-| `min` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count is less than `arg`. With `number` or `numeric` in the same list, a string is compared as the number it holds, not by its length. | `Minimum length/value is <arg>` |
-| `max` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count exceeds `arg`. With `number` or `numeric` in the same list, a string is compared as the number it holds, not by its length. | `Maximum length/value is <arg>` |
+| `min` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count is less than `arg`. With `number`, `numeric` or `integer` in the same list, a string is compared as the number it holds, not by its length. | `Minimum length/value is <arg>` |
+| `max` | `number` | `number`, `Array`, `string` | Fails if numeric value, array length, or string character count exceeds `arg`. With `number`, `numeric` or `integer` in the same list, a string is compared as the number it holds, not by its length. | `Maximum length/value is <arg>` |
 | `pattern` / `regex` | `string` | `string` | Evaluates string value against regular expression `new RegExp(arg)`. | `Field format is invalid` |
 | `numeric` / `number` | None | `string` | Fails if non-empty string does not match numeric format `/^-?\d+(\.\d+)?$/`. `min` and `max` in the same list skip such a string, so it is not reported twice. | `Must be a number` |
 | `alpha` | None | `string` | Fails if non-empty string contains characters outside `/^[a-zA-Z]+$/`. | `Must contain only letters` |
 | `alphanumeric` | None | `string` | Fails if non-empty string contains characters outside `/^[a-zA-Z0-9]+$/`. | `Must contain only letters and numbers` |
 | `url` | None | `string` | Passes an `http:` or `https:` address with a host, such as `https://example.com`, and a bare host such as `www.example.com` (a domain with a dot, no user name, no port; the value is not rewritten). Fails for other schemes (`javascript:`, `mailto:`, `ftp:`), for `localhost:3000`, for a bare number or IP address (`42`, `192.168.0.1`) and for text such as `hello:world`. Empty strings pass unless `required` is present. | `Invalid URL format` |
 | `same` | `stateProp` | `any` | Checks strict equality (`===`) against `this.state[stateProp]`. | `Must match <stateProp>` |
+| `different` | `stateProp` | `any` | Fails if the value strictly equals `this.state[stateProp]`. Empty strings pass. | `Must be different from <stateProp>` |
+| `minLength` | `number` | `string` | Fails if a non-empty value has fewer than `arg` characters. | `Must be at least <arg> characters` |
+| `maxLength` | `number` | `string` | Fails if the value has more than `arg` characters. | `Must be at most <arg> characters` |
+| `integer` | None | `string`, `number` | Fails if a non-empty value is not a whole number. Unlike `numeric`, it refuses `3.5`. | `Must be a whole number` |
+| `between` | `low,high` | `string`, `number` | Fails if a non-empty value is not a number from `low` to `high`, both included. | `Must be between <low> and <high>` |
+| `in` | `a,b,c` | `string` | Fails if a non-empty value is not in the comma-separated list. Entries may contain spaces, but not commas or colons. | `Must be one of: <a, b, c>` |
+| `accepted` | None | `boolean` | Passes only for `true`, the value of a ticked checkbox. | `Must be accepted` |
+
+Rule names are not case-sensitive.
+
+### Lengths and numeric ranges
+
+`min` and `max` compare the value of a number, but the length of a string or
+array. A text field's value is a string, so `min:8` means at least 8 characters
+there, unless `numeric`, `number` or `integer` is in the same list. Use `minLength` and `maxLength`
+for a text length and `between` for a numeric range.
+
+### `accepted` and `required` on a checkbox
+
+Both fail for an unticked checkbox. `required` also passes for any non-empty
+string or array, while `accepted` passes for nothing but `true`, and its message
+says that the user has to agree. Use `accepted` for terms and consent.
 
 ---
 

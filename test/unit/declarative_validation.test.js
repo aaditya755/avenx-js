@@ -68,6 +68,99 @@ function testRuleValidation() {
   console.log('  ✅ Rule evaluation tests passed!');
 }
 
+/**
+ * Validates a value against a rule string, the way a component does.
+ * @param {any} value - The field value.
+ * @param {string} ruleString - The data-ax-validate value.
+ * @param {object} [context] - The validation context.
+ * @returns {string[]} The errors.
+ */
+function check(value, ruleString, context) {
+  return validateValue(value, parseValidationRules(ruleString), context);
+}
+
+function testFormRules() {
+  console.log('🧪 Testing length, number, list, difference and acceptance rules...');
+
+  assert.deepStrictEqual(check('abc', 'minLength:4'), ['Must be at least 4 characters']);
+  assert.deepStrictEqual(check('abcd', 'minLength:4|maxLength:4'), []);
+  assert.deepStrictEqual(check('abcde', 'maxLength:4'), ['Must be at most 4 characters']);
+  assert.deepStrictEqual(check(12345, 'maxLength:4'), ['Must be at most 4 characters'], 'counts characters, not value');
+
+  for (const value of ['3', '-3', 0, '']) {
+    assert.deepStrictEqual(check(value, 'integer'), [], `integer accepts ${JSON.stringify(value)}`);
+  }
+  for (const value of ['3.5', 3.5, 'three', '1e3']) {
+    assert.deepStrictEqual(check(value, 'integer'), ['Must be a whole number']);
+  }
+
+  for (const value of ['1', '10', 5.5, '']) {
+    assert.deepStrictEqual(check(value, 'between:1, 10'), []);
+  }
+  for (const value of ['0', '10.1', 11, 'five']) {
+    assert.deepStrictEqual(check(value, 'between:1, 10'), ['Must be between 1 and 10']);
+  }
+
+  assert.deepStrictEqual(check('extra large', 'in:small, extra large'), []);
+  assert.deepStrictEqual(check('', 'in:small,large'), []);
+  assert.deepStrictEqual(check('medium', 'in:small, extra large'), ['Must be one of: small, extra large']);
+
+  const context = { state: { oldPassword: 'secret' } };
+  assert.deepStrictEqual(check('secret', 'different:oldPassword', context), ['Must be different from oldPassword']);
+  assert.deepStrictEqual(check('changed', 'different:oldPassword', context), []);
+  assert.deepStrictEqual(check('', 'different:other', { state: { other: '' } }), [], 'an empty field is left to required');
+
+  assert.deepStrictEqual(check(true, 'accepted'), []);
+  for (const value of [false, 'on', 'false', undefined]) {
+    assert.deepStrictEqual(check(value, 'accepted'), ['Must be accepted']);
+  }
+
+  assert.deepStrictEqual(check('9', 'integer|min:10|max:20'), ['Minimum length/value is 10'], 'integer makes min compare numbers');
+  assert.deepStrictEqual(check('12', 'integer|min:10|max:20'), []);
+
+  console.log('  ✅ Form rule tests passed!');
+}
+
+function testFormRuleMessages() {
+  console.log('🧪 Testing custom messages of the form rules...');
+
+  assert.deepStrictEqual(check(false, 'accepted:Please accept the terms'), ['Please accept the terms']);
+  assert.deepStrictEqual(check('1.5', 'integer:Whole boxes only'), ['Whole boxes only']);
+  assert.deepStrictEqual(check('0', 'between:1,10:Pick 1 to 10'), ['Pick 1 to 10']);
+  assert.deepStrictEqual(check('x', 'in:a,b:Pick a or b'), ['Pick a or b']);
+  assert.deepStrictEqual(check('ab', 'minLength:3', { customMessages: { minLength: 'Too short' } }), ['Too short']);
+
+  console.log('  ✅ Form rule message tests passed!');
+}
+
+function testFormRulesInComponent() {
+  console.log('🧪 Testing the form rules on elements...');
+
+  const component = new AvenxComponent({ template: '<div></div>', state: { size: '', terms: false } });
+  const size = document.createElement('input');
+  size.setAttribute('name', 'size');
+  size.setAttribute('data-ax-validate', 'in:small,large');
+  size.value = 'huge';
+  const terms = document.createElement('input');
+  terms.type = 'checkbox';
+  terms.setAttribute('name', 'terms');
+  terms.setAttribute('data-ax-validate', 'accepted');
+
+  assert.deepStrictEqual(component.$validateElement(size), ['Must be one of: small, large']);
+  assert.deepStrictEqual(component.$validateElement(terms), ['Must be accepted']);
+  assert.strictEqual(component.state.$validation.isValid, false);
+  assert.strictEqual(component.state.$validation.fields.terms.isValid, false);
+
+  size.value = 'small';
+  terms.checked = true;
+  component.$validateElement(size);
+  component.$validateElement(terms);
+  assert.strictEqual(component.state.$validation.isValid, true);
+  assert.strictEqual(component.state.$validation.errors.size.length, 0);
+
+  console.log('  ✅ Element tests passed!');
+}
+
 function testUrlRule() {
   console.log('🧪 Testing the url rule (#2529)...');
 
@@ -694,6 +787,9 @@ async function testCheckableControlsSurviveTheClickSequence() {
     testRuleParsingAndValidation();
     testRuleParsing();
     testRuleValidation();
+    testFormRules();
+    testFormRuleMessages();
+    testFormRulesInComponent();
     testUrlRule();
     testMinMaxInNumberField();
     testValidationStateUpdate();

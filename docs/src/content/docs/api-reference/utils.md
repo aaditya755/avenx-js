@@ -1569,6 +1569,13 @@ Evaluates a value against an array of parsed validation rules and returns an arr
 | `url` | — | Accepts `http:` and `https:` addresses with a host, and a bare host such as `www.example.com`. Other schemes fail. |
 | `pattern` / `regex` | `regexPattern` | Validates string against custom regular expression pattern. |
 | `same` | `targetProp` | Compares value to `context.state[targetProp]`. |
+| `different` | `targetProp` | Validates that value differs from `context.state[targetProp]`. |
+| `minLength` | `minLength` | Checks minimum number of characters. |
+| `maxLength` | `maxLength` | Checks maximum number of characters. |
+| `integer` | — | Validates that value is a whole number. |
+| `between` | `low,high` | Validates that value is a number in an inclusive range. |
+| `in` | `a,b,c` | Validates that value is in a comma-separated list. |
+| `accepted` | — | Validates that value is `true`, as for a ticked checkbox. |
 
 ```javascript
 const rules = parseValidationRules('required|email');

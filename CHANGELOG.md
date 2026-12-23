@@ -31,6 +31,11 @@ never render together. A bound constant string such as `:id="'title'"` now
 counts as a static id, both here and for `AVX_W89`. No migration is needed; the
 code and its `warnings` setting are unchanged. (#2598)
 
+### Added — seven more form validation rules
+
+`data-ax-validate` accepts `minLength`, `maxLength`, `integer`, `between`, `in`,
+`different` and `accepted`. The existing rules are unchanged. (#2585)
+
 ### Fixed — resources resume after Back or Forward restores a page
 
 Resources refresh when the browser restores a page from its back/forward cache.
