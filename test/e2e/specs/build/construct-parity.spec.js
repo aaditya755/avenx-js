@@ -4,6 +4,8 @@ import { RESERVED_DIRECTIVE_NAMES } from '../../../../lib/core/renderer/constant
 import { test, expect } from '../../support/fixtures.js';
 import { APPS_DIR } from '../../support/apps.js';
 
+const DIRECTIVES_DIR = path.join(APPS_DIR, '../../../lib/compiler/parser/directives');
+
 /**
  * Every documented template construct, from both bundles, compared one by one.
  *
@@ -32,8 +34,9 @@ import { APPS_DIR } from '../../support/apps.js';
  *    and neither raised an error a test could see.
  *
  * Adding a construct: give it a `data-construct` section in the fixture and an
- * entry in CONSTRUCTS. The coverage test at the bottom fails if the two lists
- * disagree.
+ * entry in CONSTRUCTS. The coverage tests at the bottom fail if the two lists
+ * disagree, and if the compiler has a directive that neither DIRECTIVE_CONSTRUCTS
+ * nor EXEMPT_DIRECTIVES accounts for.
  */
 const BUILDS = [
   { label: 'production', entry: 'index.html' },
@@ -186,12 +189,49 @@ async function editText({ section }) {
 }
 
 /**
+ * Drives a portal: where its content lands, that it stays live there, and that
+ * it leaves with its owner.
+ * @param {string} before - The bound text at first.
+ * @param {string} after - The bound text once the portalled button is clicked.
+ * @returns {object} The `outside`, `steps` and `unmounted` parts of a construct.
+ */
+function portalConstruct(before, after) {
+  return {
+    outside: '#overlays',
+    async steps({ page, section }) {
+      const target = page.locator('#overlays');
+      await expect(target.locator('> [data-testid="portalled"]')).toHaveCount(1);
+      await expect(section.getByTestId('portalled')).toHaveCount(0);
+      await expect(section.getByTestId('after-portal')).toBeVisible();
+      await expect(target.getByTestId('portal-text')).toHaveText(before);
+      await expect(target.getByTestId('portal-panel')).toBeHidden();
+
+      // State reaches the portalled content, and its events reach the owner.
+      await section.getByTestId('toggle-portal').click();
+      await expect(target.getByTestId('portal-panel')).toBeVisible();
+      await target.getByTestId('portal-action').click();
+      await expect(target.getByTestId('portal-text')).toHaveText(after);
+      await expect(target.locator('> [data-testid="portalled"]')).toHaveCount(1);
+    },
+    async unmounted({ page }) {
+      await expect(page.getByTestId('portalled')).toHaveCount(0);
+      // Not even the marker the portal's position is kept with.
+      await expect.poll(() => page.locator('#overlays').evaluate((target) => target.childNodes.length)).toBe(0);
+    },
+  };
+}
+
+/**
  * Each construct: the route it lives on, and the steps that assert on it.
+ *
+ * `outside` names an element beyond the section that the construct also renders
+ * into; it is compared as well. `unmounted` runs after the comparison, once the
+ * application has navigated to a page without the construct.
  *
  * `knownGap` pins a construct that does not work today, in either build, under
  * `test.fail()`. The README's rule applies: a pinned gap turns the run red the
  * moment it starts passing, which is how a fix gets noticed.
- * @type {Object<string, {hash: string, knownGap?: string, steps: function({page: import('@playwright/test').Page, section: import('@playwright/test').Locator}): Promise<void>}>}
+ * @type {Object<string, {hash: string, knownGap?: string, outside?: string, unmounted?: function({page: import('@playwright/test').Page}): Promise<void>, steps: function({page: import('@playwright/test').Page, section: import('@playwright/test').Locator}): Promise<void>}>}
  */
 const CONSTRUCTS = {
   // ---- Text and attributes (#/, compiled to a render program) -------------
@@ -347,6 +387,9 @@ const CONSTRUCTS = {
       await expect(rows(section, 'row-empty')).toHaveText('no range');
     },
   },
+
+  portal: { hash: '#/control', ...portalConstruct('0', '1') },
+  'portal-on-string-path': { hash: '#/string-path', ...portalConstruct('Ada', 'Grace') },
 
   // ---- Forms (#/forms) -----------------------------------------------------
   editable: { hash: '#/forms', steps: editText },
@@ -700,6 +743,33 @@ const CONSTRUCTS = {
   },
 };
 
+/**
+ * The constructs that exercise each directive module the compiler has, by the
+ * module's file name under lib/compiler/parser/directives/.
+ * @type {Object<string, string[]>}
+ */
+const DIRECTIVE_CONSTRUCTS = {
+  bindDirectives: ['bind', 'editable', 'editable-on-string-path'],
+  componentTags: ['nesting-and-props', 'dynamic-component'],
+  deadlock: ['deadlock'],
+  defer: ['defer-idle', 'defer-timer', 'defer-interaction', 'defer-expression', 'defer-visible'],
+  errorBoundary: ['error-boundary'],
+  forLoops: ['for-array', 'for-object', 'for-map', 'for-set', 'for-range'],
+  portal: ['portal', 'portal-on-string-path'],
+  scopedSlots: ['scoped-slot'],
+  slotProps: ['scoped-slot'],
+  suspense: ['suspense'],
+  transitions: ['transition', 'transition-on-show'],
+};
+
+/**
+ * Directive modules with no construct of their own, each with the reason.
+ * @type {Object<string, string>}
+ */
+const EXEMPT_DIRECTIVES = {
+  eventDelegation: 'rewrites `@event` handlers, which most sections are driven through, on compiled and string-path pages',
+};
+
 test.describe('every documented construct renders the same from both bundles', () => {
   for (const [name, construct] of Object.entries(CONSTRUCTS)) {
     test(name, async ({ page, app }) => {
@@ -732,6 +802,9 @@ test.describe('every documented construct renders the same from both bundles', (
           ).toEqual([]);
           const omit = build.label === 'development' ? LOCATION_ATTRIBUTES : [];
           snapshots[build.label] = await section.evaluate(serialise, omit);
+          if (construct.outside) {
+            snapshots[build.label].push(...(await page.locator(construct.outside).evaluate(serialise, omit)));
+          }
 
           const interpreted = await page.evaluate(() =>
             typeof window.Avenx.interpretedSources === 'function' ? window.Avenx.interpretedSources() : null,
@@ -746,6 +819,14 @@ test.describe('every documented construct renders the same from both bundles', (
               'the development bundle interpreted expressions the build neither compiled nor reported as AVX_W48; ' +
                 'each of these renders under --dev and throws AVX_R32 in production',
             ).toEqual([]);
+          }
+
+          if (construct.unmounted) {
+            await page.evaluate(() => {
+              window.location.hash = '#/components';
+            });
+            await expect(section).toHaveCount(0);
+            await construct.unmounted({ page });
           }
         });
       }
@@ -785,5 +866,23 @@ test.describe('parity fixture coverage', () => {
     scan(srcDir);
 
     expect([...found].sort()).toEqual(Object.keys(CONSTRUCTS).sort());
+  });
+
+  test('every directive the compiler implements has a construct, or an exemption with a reason', () => {
+    // The two lists above are both this suite's own, so a directive added to
+    // neither would go unnoticed, as <@portal> did. The compiler's modules are
+    // the list the suite does not control.
+    const implemented = fs
+      .readdirSync(DIRECTIVES_DIR)
+      .filter((file) => file.endsWith('.js') && file !== 'index.js')
+      .map((file) => path.basename(file, '.js'));
+
+    expect(
+      [...Object.keys(DIRECTIVE_CONSTRUCTS), ...Object.keys(EXEMPT_DIRECTIVES)].sort(),
+      'add a new directive to DIRECTIVE_CONSTRUCTS, or to EXEMPT_DIRECTIVES with the reason',
+    ).toEqual(implemented.sort());
+    expect(Object.values(DIRECTIVE_CONSTRUCTS).flat().filter((name) => !CONSTRUCTS[name])).toEqual([]);
+    expect(Object.entries(DIRECTIVE_CONSTRUCTS).filter(([, names]) => names.length === 0)).toEqual([]);
+    expect(Object.entries(EXEMPT_DIRECTIVES).filter(([, reason]) => !reason.trim())).toEqual([]);
   });
 });

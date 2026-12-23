@@ -1,8 +1,9 @@
 <!--
   Control flow: the <@if> chain, and keyed <@for> over every documented
   source -- array, object, Map, Set and numeric range -- with <@empty>.
+  <@portal> renders into #overlays, which index.html declares beside #app.
 -->
-<state count="0" items="[{ id: 1, label: 'one' }, { id: 2, label: 'two' }]" settings="{ theme: 'dark', size: 'large' }" pairs="null" tags="null" range="3" />
+<state count="0" items="[{ id: 1, label: 'one' }, { id: 2, label: 'two' }]" settings="{ theme: 'dark', size: 'large' }" pairs="null" tags="null" range="3" portalOpen="false" />
 
 <action name="onMount">
   pairs = new Map([['alpha', 1], ['beta', 2]]);
@@ -10,6 +11,7 @@
 </action>
 
 <action name="inc">count = count + 1;</action>
+<action name="togglePortal">portalOpen = !portalOpen;</action>
 <action name="reorder">
   items = [{ id: 2, label: 'two' }, { id: 3, label: 'three' }, { id: 1, label: 'one' }];
   settings = { theme: 'light', size: 'large', density: 'compact' };
@@ -90,5 +92,17 @@
         <li data-testid="row-empty">no range</li>
       </@for>
     </ul>
+  </section>
+
+  <section data-construct="portal">
+    <button data-testid="toggle-portal" @click="togglePortal()">toggle portal</button>
+    <@portal to="#overlays">
+      <div data-testid="portalled">
+        <p data-testid="portal-text">{{ count }}</p>
+        <button data-testid="portal-action" @click="inc()">from the portal</button>
+        <em data-testid="portal-panel" data-ax-show="portalOpen">open</em>
+      </div>
+    </@portal>
+    <p data-testid="after-portal">after the portal</p>
   </section>
 </main>

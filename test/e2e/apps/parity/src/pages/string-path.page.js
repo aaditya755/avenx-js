@@ -14,11 +14,12 @@
   drives them under test.fail(), so a fix turns the run red until the pin is
   removed.
 -->
-<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" />
+<state attrName="'data-tone'" attrValue="'warm'" color="'rgb(255, 0, 0)'" refReport="'unread'" username="''" currentView="ProfileCard" owner="'Ada'" note="'typed before mount'" optIn="true" cityCode="'b'" period="null" portalOpen="false" />
 
 <action name="change">attrValue = 'cool'; color = 'rgb(0, 0, 255)';</action>
 <action name="readRef">refReport = this.$refs.probe.dataset.mark + '/' + this.$refs.probe.tagName.toLowerCase();</action>
 <action name="showSettings">currentView = 'SettingsCard';</action>
+<action name="togglePortal">portalOpen = !portalOpen;</action>
 <action name="rename">owner = 'Grace';</action>
 
 <main>
@@ -99,5 +100,17 @@
   <section data-construct="editable-on-string-path">
     <h2 contenteditable="true" data-ax-bind="owner"></h2>
     <input aria-label="External edit" data-ax-bind="owner" />
+  </section>
+
+  <section data-construct="portal-on-string-path">
+    <button data-testid="toggle-portal" @click="togglePortal()">toggle portal</button>
+    <@portal to="#overlays">
+      <div data-testid="portalled">
+        <p data-testid="portal-text">{{ owner }}</p>
+        <button data-testid="portal-action" @click="rename()">from the portal</button>
+        <em data-testid="portal-panel" data-ax-show="portalOpen">open</em>
+      </div>
+    </@portal>
+    <p data-testid="after-portal">after the portal</p>
   </section>
 </main>
