@@ -235,6 +235,25 @@ Avenx leaves the DOM alone when the text already matches state. This keeps the c
 
 Use `contenteditable`, `contenteditable=""`, `contenteditable="true"` or `contenteditable="plaintext-only"` on the bound element itself. Outside the supported form controls, a missing, false or invalid setting fails the build with `AVX_C36`.
 
+### Modifiers
+
+Three modifiers change how a text field is written back. They go after the directive name, like event modifiers, and combine in any order:
+
+```html
+<input type="text" data-ax-bind.number="state.age" />
+<input type="text" data-ax-bind.trim="state.username" />
+<input type="text" data-ax-bind.lazy="state.search" />
+<textarea data-ax-bind.trim.lazy="state.note"></textarea>
+```
+
+- **`.number`** writes a number, by the rule a number input follows: `null` when the field is empty or does not hold a number. Use it when you want numeric state without the spinner and scroll-wheel step of `type="number"`.
+- **`.trim`** writes the text without leading and trailing whitespace.
+- **`.lazy`** writes on `change`, when the user leaves the field or presses Enter, rather than on every keystroke. It suits a field that a [resource](/core-concepts/resources/) or an expensive computed depends on.
+
+While the user types, the field keeps the text as typed: `.trim` does not take away the space before the next word, and `.number` does not clear a lone `-`. A `.lazy` field keeps text that has not been written yet when the component renders for another reason. In each case the field is updated once the bound value changes to something else.
+
+`.lazy` and `.trim` have no effect on selects, checkboxes and radio buttons, which already write on `change` and write the option as it is. `.number` has no effect on number and range inputs. On a `<select>` and on checkbox, radio, file, color, date and time inputs `.number` fails the build with `AVX_C37`, as does any modifier on editable text and any modifier not listed here.
+
 ### What each control writes
 
 | Control | Reads | Listens for | Writes to state |
@@ -248,6 +267,8 @@ Use `contenteditable`, `contenteditable=""`, `contenteditable="true"` or `conten
 | `<input type="checkbox">` bound to an array | `checked`, by membership | `change` | adds or removes the input's `value` |
 | `<input type="radio">` | `checked`, by equality | `change` | the input's `value` |
 | A `contenteditable` element | `textContent` | `input` | the plain text as a string |
+
+On a text input or `<textarea>`, `.number` writes a number or `null` and `.trim` writes the trimmed string. On those and on number and range inputs, `.lazy` listens for `change`.
 
 ## 4. Boolean Attributes Coercion
 

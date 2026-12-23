@@ -362,7 +362,7 @@
     },
     {
       "name": "data-ax-bind",
-      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element.",
+      "description": "Two-way binding between state and a form control or the plain text of a contenteditable element. Takes the modifiers .number, .trim and .lazy.",
       "valueKind": "identifier",
       "docsUrl": "https://docs.avenx-js.com/core-concepts/directives"
     },
@@ -1101,6 +1101,23 @@
         "For read-only text, use an interpolation instead."
       ],
       "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c36"
+    },
+    {
+      "code": "AVX_C37",
+      "name": "CompilerInvalidBindModifier",
+      "severity": "error",
+      "category": "compiler",
+      "summary": "data-ax-bind has a modifier it cannot take.",
+      "causes": [
+        "The modifier is misspelled or does not exist.",
+        ".number is used on a select, checkbox, radio, file, color or date control.",
+        "A modifier is used on contenteditable text."
+      ],
+      "remedies": [
+        "Use .number, .trim or .lazy, in any order.",
+        "Keep .number for text inputs and textareas, and convert a selected option in an action."
+      ],
+      "docsUrl": "https://docs.avenx-js.com/troubleshooting/errors/#avx_c37"
     },
     {
       "code": "AVX_R01",

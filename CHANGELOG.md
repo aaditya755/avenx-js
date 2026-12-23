@@ -16,6 +16,13 @@ rest of that directory, and nothing replaced it, so the reference was dead.)
 Production-readiness cycle. No public API was removed and no documented feature
 was dropped. Behaviour changes are listed with their migration.
 
+### Added — `.number`, `.trim` and `.lazy` on `data-ax-bind`
+
+`data-ax-bind.number` writes a number from a text field, `.trim` writes the text
+without surrounding whitespace, and `.lazy` writes on `change` instead of on
+every keystroke. They combine in any order. An unknown modifier, or one the
+control cannot take, fails the build with the new `AVX_C37`.
+
 ### Added — condition-based waits for component tests
 
 `avenx-core/testing` exports `waitFor`, `waitForElement`, and `waitForRemoval` for

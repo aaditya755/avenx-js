@@ -156,3 +156,73 @@ test.describe('two-way binding', () => {
     await expect(select).toHaveValues(['oslo', 'Paris, France']);
   });
 });
+
+test.describe('two-way binding modifiers', () => {
+  test.beforeEach(async ({ app }) => {
+    await app.open('forms');
+  });
+
+  test('.number writes a number and leaves what is being typed alone', async ({ page }) => {
+    const input = page.getByTestId('quantity-input');
+    const output = page.getByTestId('quantity-output');
+    await expect(input).toHaveValue('7');
+
+    await input.fill('');
+    await expect(output).toHaveText('null');
+    await input.pressSequentially('-');
+    await expect(output).toHaveText('null');
+    await expect(input).toHaveValue('-');
+    await input.pressSequentially('1.');
+    await expect(output).toHaveText('-1');
+    await expect(input).toHaveValue('-1.');
+    await input.pressSequentially('50');
+    await expect(output).toHaveText('-1.5');
+    await expect(input).toHaveValue('-1.50');
+
+    // Rendering for another reason does not touch the field either.
+    await page.getByTestId('name-input').press('Enter');
+    await expect(input).toHaveValue('-1.50');
+
+    await page.getByTestId('modifiers-from-code').click();
+    await expect(input).toHaveValue('30');
+  });
+
+  test('.trim writes trimmed text without swallowing the space being typed', async ({ page }) => {
+    const input = page.getByTestId('nickname-input');
+    const output = page.getByTestId('nickname-output');
+
+    await input.fill('');
+    await input.pressSequentially('  Ada ');
+    await expect(output).toHaveText('"Ada"');
+    await expect(input).toHaveValue('  Ada ');
+    await input.pressSequentially('L');
+    await expect(output).toHaveText('"Ada L"');
+    await expect(input).toHaveValue('  Ada L');
+
+    await page.getByTestId('modifiers-from-code').click();
+    await expect(input).toHaveValue('Grace');
+  });
+
+  test('.lazy writes on change and keeps unwritten text across a render', async ({ page }) => {
+    const input = page.getByTestId('query-input');
+    const output = page.getByTestId('query-output');
+
+    await input.pressSequentially(' books ');
+    await expect(output).toHaveText('""');
+
+    // Another field renders the component while this text is still unwritten.
+    await page.getByTestId('name-input').evaluate((el) => {
+      el.value = 'Grace';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await expect(page.getByTestId('name-output')).toHaveText('Grace');
+    await expect(input).toHaveValue(' books ');
+    await expect(output).toHaveText('""');
+
+    await input.press('Tab');
+    await expect(output).toHaveText('"books"');
+
+    await page.getByTestId('modifiers-from-code').click();
+    await expect(input).toHaveValue('from code');
+  });
+});

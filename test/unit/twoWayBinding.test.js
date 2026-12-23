@@ -1,6 +1,7 @@
 import assert from 'assert';
 import ComponentParser from '../../lib/compiler/ComponentParser.js';
 import StyleProcessor from '../../lib/compiler/StyleProcessor.js';
+import { processBindDirectives } from '../../lib/core/utils/templateUtils.js';
 import { AvenxComponent } from '../../lib/core/runtime/AvenxComponent.js';
 
 // Mock DOM environment for runtime tests
@@ -458,11 +459,79 @@ async function testRuntimeNumberBinding() {
   console.log('  ✅ Runtime number input two-way binding tests passed!');
 }
 
+/**
+ * `.number`, `.trim` and `.lazy`: what each writes, and on which event.
+ * @returns {void}
+ */
+function testModifierExpansion() {
+  console.log('🧪 Testing data-ax-bind modifiers...');
+
+  /**
+   * Expands a tag and returns its write-back event and what it writes for a typed value.
+   * @param {string} tag - The bound tag, bound to `v`.
+   */
+  const expand = (tag) => {
+    const html = processBindDirectives(tag);
+    const [, event, statement] = /@(\w+)="v = ([^"]*)"/.exec(html);
+    assert.ok(html.includes(`data-avenx-bound="${event}"`), html);
+    assert.ok(html.includes('value="{{ v }}"'), html);
+    const write = new Function('event', `return ${statement}`);
+    return { html, event, write: (value) => write({ target: { value, valueAsNumber: value === '' ? NaN : +value } }) };
+  };
+
+  const number = expand('<input data-ax-bind.number="v" />');
+  assert.strictEqual(number.event, 'input');
+  for (const [typed, written] of [
+    ['42', 42],
+    [' 4.50 ', 4.5],
+    ['-3', -3],
+    ['0', 0],
+    ['1e3', 1000],
+    ['', null],
+    ['  ', null],
+    ['-', null],
+    ['12px', null],
+    ['abc', null],
+    ['0x10', null],
+    ['Infinity', null],
+  ]) {
+    assert.strictEqual(number.write(typed), written, `.number writes ${written} for "${typed}"`);
+  }
+
+  const trim = expand('<textarea data-ax-bind.trim="v"></textarea>');
+  assert.strictEqual(trim.event, 'input');
+  assert.strictEqual(trim.write('  a b '), 'a b');
+
+  const lazy = expand('<input type="search" data-ax-bind.lazy="v" />');
+  assert.strictEqual(lazy.event, 'change');
+  assert.strictEqual(lazy.write(' a '), ' a ');
+
+  // In any order.
+  for (const modifiers of ['trim.lazy', 'lazy.trim']) {
+    const both = expand(`<input data-ax-bind.${modifiers}="v" />`);
+    assert.strictEqual(both.event, 'change');
+    assert.strictEqual(both.write(' a '), 'a');
+  }
+  assert.strictEqual(expand('<input data-ax-bind.trim.number="v" />').write(' 7 '), 7);
+  assert.strictEqual(expand('<input type="number" data-ax-bind.number.lazy="v" />').event, 'change');
+  assert.strictEqual(expand('<input type="number" data-ax-bind.number.lazy="v" />').write('7'), 7);
+
+  // Nothing to change on a select, and nothing at all without modifiers.
+  assert.strictEqual(
+    processBindDirectives('<select data-ax-bind.trim.lazy="v"></select>'),
+    processBindDirectives('<select data-ax-bind="v"></select>'),
+  );
+  assert.ok(!processBindDirectives('<input data-ax-bind="v" />').includes('data-avenx-bind-modifiers'));
+
+  console.log('  ✅ Modifier tests passed!');
+}
+
 (async () => {
   try {
     testParserCompilation();
     testCheckboxAndRadioCompilation();
     testTypedInputCompilation();
+    testModifierExpansion();
     await testRuntimeTwoWayBinding();
     await testRuntimeNestedTwoWayBinding();
     await testRuntimeNumberBinding();

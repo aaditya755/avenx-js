@@ -73,6 +73,12 @@ try {
     assert.ok(warnings[0].includes('data-ax-bind="nope"'), `the frame quotes ${template} as written`);
   }
 
+  {
+    const warnings = undeclaredWarnings('<div><input data-ax-bind.trim.lazy="nope" /></div>');
+    assert.strictEqual(warnings.length, 1, 'a bind with modifiers reports once');
+    assert.ok(warnings[0].includes('data-ax-bind.trim.lazy="nope"'), 'the frame quotes the modifiers as written');
+  }
+
   // A declared bind is still silent.
   assert.deepStrictEqual(undeclaredWarnings('<div><input data-ax-bind="a" /></div>'), []);
   assert.deepStrictEqual(undeclaredWarnings('<div><input data-ax-bind="state.a" /></div>'), []);

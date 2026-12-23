@@ -175,6 +175,19 @@ try {
 
   assertRejected('<state title="Ada" /><img contenteditable data-ax-bind="title" />', 'AVX_C36', 'void element');
 
+  // Modifiers a binding cannot take are refused rather than ignored.
+  for (const tag of [
+    '<input data-ax-bind.int="v" />',
+    '<input data-ax-bind.trim.Lazy="v" />',
+    '<select data-ax-bind.number="v"></select>',
+    '<input type="checkbox" data-ax-bind.lazy.number="v" />',
+    '<input type="date" data-ax-bind.number="v" />',
+    '<h1 contenteditable data-ax-bind.trim="v"></h1>',
+  ]) {
+    assertRejected(`<state v="1" /><div>${tag}</div>`, 'AVX_C37', tag);
+  }
+  assertRejected('<state v="1" /><p data-ax-bind.trim="v"></p>', 'AVX_C36', 'the element is wrong before its modifier is');
+
   // 8. data-ax-bind whose expression contains a double quote.
   const bindQuoted = compile('<state user="{}" />\n<div><input data-ax-bind=\'user["name"]\' /></div>');
   assertCompiled(bindQuoted, 'data-ax-bind with a quoted member access');

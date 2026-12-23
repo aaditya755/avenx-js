@@ -4976,6 +4976,21 @@ For read-only output, replace the binding with an interpolation such as
 `<p>{{ title }}</p>`. Older builds silently ignored the binding on a
 non-editable element.
 
+<span id="avx_c37" class="avx-code-anchor"></span>
+
+### AVX_C37 — COMPILER_INVALID_BIND_MODIFIER
+
+`data-ax-bind` has a modifier it cannot take. The modifiers are `.number`,
+`.trim` and `.lazy`, in any order, so `data-ax-bind.trim.lazy="note"` is valid
+and `data-ax-bind.int="age"` is not.
+
+`.number` works on text inputs and textareas. It is refused on a `<select>` and
+on checkbox, radio, file, color, date and time inputs. To store a number from a
+`<select>`, convert it in an `@change` action. Text made editable with
+`contenteditable` takes no modifiers.
+
+See [Modifiers](/core-concepts/templates/#modifiers).
+
 <span id="avx_r39" class="avx-code-anchor"></span>
 
 ### AVX_R39 — ROUTER_UNAVAILABLE

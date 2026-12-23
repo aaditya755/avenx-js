@@ -1,10 +1,12 @@
-<state name="Ada" bio="" subscribed="false" fruits="['apple']" plan="free" city="berlin" age="7" volume="50" cities="['Paris, France']" ticker="0" username="" email="" password="" submittedData="null" />
+<state name="Ada" bio="" subscribed="false" fruits="['apple']" plan="free" city="berlin" age="7" volume="50" cities="['Paris, France']" quantity="7" nickname="Ada" searchText="" ticker="0" username="" email="" password="" submittedData="null" />
 
 <action name="bumpTicker"> state.ticker = state.ticker + 1; </action>
 
 <action name="renameFromCode"> state.name = 'Grace'; </action>
 
 <action name="ageFromCode"> state.age = 30; </action>
+
+<action name="modifiersFromCode"> state.quantity = 30; state.nickname = 'Grace'; state.searchText = 'from code'; </action>
 
 <action name="citiesFromCode"> state.cities = ['lisbon']; </action>
 
@@ -53,6 +55,15 @@
     <option value="oslo">Oslo</option>
   </select>
   <p data-testid="city-output">{{ city }}</p>
+
+  <!-- Modifiers: a number from a text field, trimmed text, and a write on change. -->
+  <input type="text" data-ax-bind.number="quantity" data-testid="quantity-input" />
+  <p data-testid="quantity-output">{{ JSON.stringify(quantity) }}</p>
+  <input type="text" data-ax-bind.trim="nickname" data-testid="nickname-input" />
+  <p data-testid="nickname-output">{{ JSON.stringify(nickname) }}</p>
+  <input type="text" data-ax-bind.trim.lazy="searchText" data-testid="query-input" />
+  <p data-testid="query-output">{{ JSON.stringify(searchText) }}</p>
+  <button data-testid="modifiers-from-code" @click="modifiersFromCode()">Set the modified fields</button>
 
   <!-- Number and range: write the element's numeric value, null when empty. -->
   <label for="age-input">Age</label>
